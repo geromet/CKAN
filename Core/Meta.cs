@@ -1,7 +1,8 @@
+using System;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
-
+using System.Threading;
 using CKAN.Extensions;
 using CKAN.Versioning;
 
@@ -14,11 +15,10 @@ namespace CKAN
         /// so we don't have to embed that string in many places
         /// </summary>
         /// <returns>"CKAN"</returns>
-        public static readonly string ProductName =
-            Assembly.GetExecutingAssembly()
-                    .GetAssemblyAttribute<AssemblyProductAttribute>()
-                    .Product;
-
+        public  static readonly Lazy<string> ProductName = new(() =>
+            Assembly.GetExecutingAssembly().GetAssemblyAttribute<AssemblyProductAttribute>().Product);
+       
+      
         public static readonly ModuleVersion ReleaseVersion = new ModuleVersion(GetVersion());
 
         public static readonly ModuleVersion SpecVersion =
