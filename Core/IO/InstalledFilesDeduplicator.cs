@@ -148,10 +148,6 @@ namespace CKAN.IO
                                 HardLink.Create(target, linkPath);
                                 ++doneCount;
                             }
-                            user.RaiseProgress(string.Format(Properties.Resources.DeduplicatedRelPath,
-                                                             grp.Count() - 1,
-                                                             Platform.FormatPath(grp.Key.relPath)),
-                                               100 * doneCount / dupCount);
                         }
                     }
                     user.RaiseMessage(Properties.Resources.DoneDeduplicatingFiles,
