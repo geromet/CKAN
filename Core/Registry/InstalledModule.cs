@@ -4,7 +4,7 @@ using System.ComponentModel;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Serialization;
-
+using CKAN.Enums;
 using CKAN.IO;
 using Newtonsoft.Json;
 
@@ -16,6 +16,7 @@ namespace CKAN
         [JsonConstructor]
         public InstalledModuleFile()
         {
+           
         }
     }
 
@@ -46,6 +47,16 @@ namespace CKAN
         // registry format compatibility.
         [JsonProperty]
         private Dictionary<string, InstalledModuleFile> installed_files;
+        
+        /// <summary>
+        /// How config files are handled for this module.
+        /// 0 = Legacy (legacy install from ZIP)
+        /// 1 = Unique (unique configs per profile)
+        /// 2 = Shared (shared across profiles using the same mod version)
+        /// </summary>
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        private ConfigMode config_mode;  // Stores as int, defaults to 0 (Legacy)
+
 
         public IReadOnlyCollection<string> Files       => installed_files.Keys;
         public string                      identifier  => source_module.identifier;
@@ -63,18 +74,40 @@ namespace CKAN
                 auto_installed = value;
             }
         }
+        
+        /// <summary>
+        /// Get the versioned folder name in base storage for this module.
+        /// Computed from module identifier and version.
+        /// Example: "MechJeb2-2.5.0"
+        /// </summary>
+        [JsonIgnore]
+        public string BaseVersionFolder => $"{Module.identifier}-{Module.version}";
 
+        /// How config files are handled for this module.
+        /// 0 = Legacy (legacy install from ZIP)
+        /// 1 = Unique (unique configs per profile)
+        /// 2 = Shared (shared across profiles using the same mod version)
+        [JsonIgnore]
+        public ConfigMode ConfigMode => config_mode;
+
+        /// <summary>
+        /// Check if this module was installed from base storage.
+        /// </summary>
+        [JsonIgnore]
+        public bool IsFromBaseStorage => config_mode != ConfigMode.Legacy;
+        
         #endregion
 
         #region Constructors
 
-        public InstalledModule(GameInstance? ksp, CkanModule module, IEnumerable<string> relative_files, bool autoInstalled)
+        public InstalledModule(GameInstance? ksp, CkanModule module, IEnumerable<string> relative_files, bool autoInstalled, ConfigMode configMode = ConfigMode.Legacy)
         {
             install_time = DateTime.Now;
             source_module = module;
             // We need case insensitive path matching on Windows
             installed_files = new Dictionary<string, InstalledModuleFile>(Platform.PathComparer);
             auto_installed = autoInstalled;
+            config_mode = configMode;
 
             if (ksp != null)
             {

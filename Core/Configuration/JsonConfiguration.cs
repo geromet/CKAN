@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-
+using CKAN.Enums;
 using Newtonsoft.Json;
 
 using CKAN.IO;
@@ -25,6 +25,7 @@ namespace CKAN.Configuration
         private class Config
         {
             public string?                       AutoStartInstance    { get; set; }
+            public string?                       ModInstallDir        { get; set; }  
             public string?                       DownloadCacheDir     { get; set; }
             public long?                         CacheSizeLimit       { get; set; }
             public int?                          RefreshRate          { get; set; }
@@ -34,6 +35,10 @@ namespace CKAN.Configuration
             [JsonProperty("GlobalInstallFiltersByGame")]
             [JsonConverter(typeof(JsonToGamesDictionaryConverter))]
             public Dictionary<string, string[]>? GlobalInstallFilters { get; set; } = new Dictionary<string, string[]>();
+            
+            [JsonProperty("ModConfigModes")]
+            [JsonConverter(typeof(JsonToGamesDictionaryConverter))]
+            public Dictionary<string,ConfigMode> ModConfigModes { get; set; } = new Dictionary<string, ConfigMode>();
             public string?[]?                    PreferredHosts       { get; set; } = Array.Empty<string>();
             public bool?                         DevBuilds            { get; set; }
         }
@@ -96,6 +101,27 @@ namespace CKAN.Configuration
         private readonly string configFile = defaultConfigFile;
         private Config config;
 
+        public string? ModInstallDir
+        {
+            get => config.ModInstallDir;
+
+            set
+            {
+                if (string.IsNullOrEmpty(value))        //CargoCulting this. Looks weird, but I don't want to break future unit tests?
+                {
+                    config.ModInstallDir = null;
+                }
+                else
+                {
+                    if (!Path.IsPathRooted(value))
+                    {
+                        value = Path.GetFullPath(value);
+                    }
+                    config.ModInstallDir = value;
+                }
+                SaveConfig();
+            }
+        }
         public string? DownloadCacheDir
         {
             get => config.DownloadCacheDir;
@@ -260,6 +286,14 @@ namespace CKAN.Configuration
             OnPropertyChanged();
         }
 
+        public Dictionary<string,ConfigMode> GetModConfigModes()
+            => config.ModConfigModes ??= new Dictionary<string, ConfigMode>();
+
+        public void SetModConfigModes(Dictionary<string, ConfigMode> value)
+        => config.ModConfigModes = value;
+        
+        public void AddModConfigMode(string key, ConfigMode value)=> config.ModConfigModes.Add(key,value);
+        public void EditModConfigMode(string key, ConfigMode value)=> config.ModConfigModes[key] = value;
         public string?[] PreferredHosts
         {
             get => config.PreferredHosts ?? Array.Empty<string>();
