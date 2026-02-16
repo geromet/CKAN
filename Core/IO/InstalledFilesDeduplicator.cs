@@ -149,6 +149,7 @@ namespace CKAN.IO
                                 ++doneCount;
                             }
                         }
+                        tx.Complete();
                     }
                     user.RaiseMessage(Properties.Resources.DoneDeduplicatingFiles,
                                       CkanModule.FmtSize(dupSize));
